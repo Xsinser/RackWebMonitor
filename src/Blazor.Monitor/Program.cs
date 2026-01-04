@@ -1,11 +1,19 @@
 using Blazor.Monitor.Components;
+using Radzen;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddControllers();
 
+builder.Services.AddSwaggerGen();
+builder.Services.AddServerSideBlazor();
+builder.Services.AddHttpClient("MainHttpsClient", client =>
+{
+    client.BaseAddress = new Uri("https://localhost:7077");
+});
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -22,6 +30,17 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+    .AddInteractiveServerRenderMode()æ
 
+app.MapBlazorHub();
+app.MapControllers();
+
+app.UseSwagger();
+app.UseSwaggerUI();
+
+app.UseRouting();
+app.UseAntiforgery();
+
+
+app.UseStaticFiles();
 app.Run();

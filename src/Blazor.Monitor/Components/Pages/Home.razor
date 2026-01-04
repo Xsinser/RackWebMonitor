@@ -1,7 +1,32 @@
 ﻿@page "/"
+@inject IHttpClientFactory Factory
 
 <PageTitle>Home</PageTitle>
 
 <h1>Hello, world!</h1>
 
 Welcome to your new app.
+
+@if (value == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <ul>
+       
+            <li>@value</li>
+        
+    </ul>
+}
+
+@code {
+    private HttpClient Http;
+    public int? value = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Http = Factory.CreateClient("MainHttpsClient");
+        value = await Http.GetFromJsonAsync<int>("api/temperature/get-temp");
+    }
+}

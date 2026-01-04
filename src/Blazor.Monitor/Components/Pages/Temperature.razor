@@ -1,0 +1,65 @@
+﻿@page "/temperature"
+@inject IHttpClientFactory Factory
+@using Blazor.Monitor.Models.Temperature
+@using static Blazor.Monitor.Models.Temperature.TemperatureGet
+<h3>Температура на серверах</h3>
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenChart>
+        <RadzenColumnSeries Data="@revenue1" CategoryProperty="Quarter" ValueProperty="Revenue" />
+        <RadzenColumnSeries Data="@revenue2" CategoryProperty="Quarter" ValueProperty="Revenue" />
+    </RadzenChart>
+</div>
+@code {
+    class DataItem
+  {
+      public string Quarter { get; set; }
+      public double Revenue { get; set; }
+  }
+
+  DataItem[] revenue1 = new DataItem[]
+  {
+      new DataItem { Quarter = "Q1", Revenue = 234000 },
+      new DataItem { Quarter = "Q2", Revenue = 284000 },
+      new DataItem { Quarter = "Q3", Revenue = 274000 },
+      new DataItem { Quarter = "Q4", Revenue = 294000 }
+  };
+
+  DataItem[] revenue2 = new DataItem[]
+  {
+      new DataItem { Quarter = "Q1", Revenue = 324000 },
+      new DataItem { Quarter = "Q2", Revenue = 224000 },
+      new DataItem { Quarter = "Q3", Revenue = 444000 },
+      new DataItem { Quarter = "Q4", Revenue = 564000 }
+  };
+    private HttpClient _http;
+    private Dictionary<string, TemperatureModel> _temperatureModels = new();
+
+    protected override async Task OnInitializedAsync()
+    { 
+        _http = Factory.CreateClient("MainHttpsClient");
+        base.OnInitialized();
+    } 
+    private async Task GetTemperatureAsync()
+    {
+        var result = await _http.GetFromJsonAsync<List<TemperatureGet.TemperatureResponse200>>("api/temperature/get-temp");
+        foreach (var server in result.Select(x => x.ServerName).Concat(_temperatureModels.Select(x => x.Key)).Distinct())
+        {
+            var newData = result.FirstOrDefault(x => x.ServerName == server);
+            if (newData == null)
+                continue;
+
+            if (_temperatureModels.TryGetValue(server, out var currentTemperature))
+                currentTemperature.Value = newData.TemperatureModel.Value;
+            else
+                _temperatureModels.Add(
+                    newData.ServerName,
+                    new()
+                    {
+                        Delta = 0,
+                        ServerName = newData.ServerName,
+                        Sign = newData.TemperatureModel.Sign,
+                        Value = newData.TemperatureModel.Value
+                    });
+        }
+    }
+}
